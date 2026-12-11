@@ -1,0 +1,18 @@
+# plaintext secrets and keys never go to git
+*.env
+!*.enc.env
+!*.env.example
+*.agekey
+keys.txt
+*.pem
+*.key
+
+# terraform, python, backups
+.terraform/
+*.tfstate
+*.tfstate.*
+__pycache__/
+.venv/
+*.dump
+*.sql.gz
+*.log
