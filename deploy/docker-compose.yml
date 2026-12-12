@@ -51,7 +51,18 @@ services:
       - ./nginx/active:/etc/nginx/active:ro
     mem_limit: 64m
 
+  seaweedfs:
+    image: chrislusf/seaweedfs@sha256:ac75168c58bd25cb9a01ae7e41647373c53a20894ed5696f3aa2d17f12a29e6f
+    restart: unless-stopped
+    networks: [bg]
+    command: ["server", "-dir=/data", "-s3", "-s3.config=/etc/seaweedfs/s3.json"]
+    volumes:
+      - swdata:/data
+      - ./seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
+    mem_limit: 512m
+
 networks:
   bg:
 volumes:
   pgdata:
+  swdata:

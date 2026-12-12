@@ -22,7 +22,7 @@ jobs:
       - run: yamllint .
       - name: Block plaintext secrets
         run: test -z "$(grep -L '^sops_version=' secrets/*.env 2>/dev/null)"
-      - run: shellcheck -x -P SCRIPTDIR deploy/*.sh
+      - run: shellcheck -x -P SCRIPTDIR deploy/*.sh backup/*.sh
 
   test:
     needs: lint

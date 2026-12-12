@@ -38,12 +38,21 @@ jobs:
           install -m 755 deploy/deploy.sh deploy/rollback.sh deploy/lib.sh /srv/bg/
           cp deploy/docker-compose.yml /srv/bg/docker-compose.yml
           cp deploy/nginx/default.conf /srv/bg/nginx/default.conf
+          install -d /srv/bg/backup
+          install -m 755 backup/*.sh /srv/bg/backup/
 
       - name: Decrypt secrets
         run: |
           umask 077
           SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/keys.txt" sops -d secrets/prod.enc.env > /srv/bg/.env.new
           mv /srv/bg/.env.new /srv/bg/.env
+
+      - name: Generate object storage config
+        run: |
+          set -a; . /srv/bg/.env; set +a
+          install -d -m 700 /srv/bg/seaweedfs
+          printf '{"identities":[{"name":"backup","credentials":[{"accessKey":"%s","secretKey":"%s"}],"actions":["Admin","Read","Write","List","Tagging"]}]}' "$S3_ACCESS_KEY" "$S3_SECRET_KEY" > /srv/bg/seaweedfs/s3.json
+          chmod 644 /srv/bg/seaweedfs/s3.json
 
       - name: Deploy with health gate
         env:
