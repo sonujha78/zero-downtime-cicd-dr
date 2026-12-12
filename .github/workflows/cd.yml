@@ -1,0 +1,56 @@
+name: cd
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}/app
+
+jobs:
+  deploy:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: [self-hosted, bg-deploy]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Pull the tested image
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker pull "$IMAGE:sha-${SHA::7}"
+
+      - name: Update deploy scripts
+        run: |
+          install -m 755 deploy/deploy.sh deploy/rollback.sh deploy/lib.sh /srv/bg/
+          cp deploy/docker-compose.yml /srv/bg/docker-compose.yml
+          cp deploy/nginx/default.conf /srv/bg/nginx/default.conf
+
+      - name: Deploy with health gate
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: /srv/bg/deploy.sh "$IMAGE:sha-${SHA::7}" "${SHA::7}"
+
+      - name: Verify the live version
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          curl -fsS localhost:8080/version
+          curl -fsS localhost:8080/version | grep -q "${SHA::7}"
+
+      - name: Show deploy log on failure
+        if: failure()
+        run: tail -20 /srv/bg/deploy.log || true
