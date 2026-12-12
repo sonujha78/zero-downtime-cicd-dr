@@ -1,0 +1,77 @@
+---
+- name: Server baseline
+  hosts: server
+  become: true
+  vars:
+    sops_version: v3.10.2
+
+  tasks:
+    - name: Install packages
+      ansible.builtin.apt:
+        name: [ufw, openssh-server, fail2ban, python3-systemd, age]
+        update_cache: true
+
+    - name: Install sops with checksum verification
+      ansible.builtin.get_url:
+        url: "https://github.com/getsops/sops/releases/download/{{ sops_version }}/sops-{{ sops_version }}.linux.amd64"
+        checksum: "sha256:https://github.com/getsops/sops/releases/download/{{ sops_version }}/sops-{{ sops_version }}.checksums.txt"
+        dest: /usr/local/bin/sops
+        mode: "0755"
+
+    - name: Create non-root deploy user
+      ansible.builtin.user:
+        name: deploy
+        shell: /bin/bash
+        groups: docker
+        append: true
+
+    - name: Harden SSH
+      ansible.builtin.copy:
+        dest: /etc/ssh/sshd_config.d/00-hardening.conf
+        content: |
+          PermitRootLogin no
+          PasswordAuthentication no
+          KbdInteractiveAuthentication no
+          MaxAuthTries 3
+        mode: "0644"
+      notify: Restart ssh
+
+    - name: Configure fail2ban for SSH
+      ansible.builtin.copy:
+        dest: /etc/fail2ban/jail.d/sshd.local
+        content: |
+          [sshd]
+          enabled = true
+          backend = systemd
+        mode: "0644"
+      notify: Restart fail2ban
+
+    - name: Ensure fail2ban is running
+      ansible.builtin.service:
+        name: fail2ban
+        state: started
+        enabled: true
+
+    - name: Rate limit SSH
+      community.general.ufw:
+        rule: limit
+        port: "22"
+        proto: tcp
+
+    - name: Enable firewall, deny incoming
+      community.general.ufw:
+        state: enabled
+        default: deny
+        direction: incoming
+
+  handlers:
+    - name: Restart ssh
+      ansible.builtin.service:
+        name: ssh
+        state: restarted
+        enabled: true
+
+    - name: Restart fail2ban
+      ansible.builtin.service:
+        name: fail2ban
+        state: restarted
