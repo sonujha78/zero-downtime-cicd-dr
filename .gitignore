@@ -16,3 +16,6 @@ __pycache__/
 *.dump
 *.sql.gz
 *.log
+deploy/nginx/active/upstream.conf
+deploy/state/
+deploy/deploy.log
