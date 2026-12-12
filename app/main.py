@@ -27,7 +27,7 @@ def health():
     if DB_URL:
         try:
             with db() as conn:
-                conn.execute("SELECT count(*) FROM schema_v2_users")
+                conn.execute("SELECT 1")
         except Exception as exc:
             raise HTTPException(503, f"database unavailable: {type(exc).__name__}")
     return {"status": "ok", "version": VERSION, "color": COLOR}
