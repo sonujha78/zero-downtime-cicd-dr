@@ -20,6 +20,8 @@ jobs:
           dockerfile: app/Dockerfile
           failure-threshold: warning
       - run: yamllint .
+      - name: Block plaintext secrets
+        run: test -z "$(grep -L '^sops_version=' secrets/*.env 2>/dev/null)"
       - run: shellcheck -x -P SCRIPTDIR deploy/*.sh
 
   test:

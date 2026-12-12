@@ -39,6 +39,12 @@ jobs:
           cp deploy/docker-compose.yml /srv/bg/docker-compose.yml
           cp deploy/nginx/default.conf /srv/bg/nginx/default.conf
 
+      - name: Decrypt secrets
+        run: |
+          umask 077
+          SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/keys.txt" sops -d secrets/prod.enc.env > /srv/bg/.env.new
+          mv /srv/bg/.env.new /srv/bg/.env
+
       - name: Deploy with health gate
         env:
           SHA: ${{ github.event.workflow_run.head_sha }}
