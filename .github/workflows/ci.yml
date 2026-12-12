@@ -20,7 +20,7 @@ jobs:
           dockerfile: app/Dockerfile
           failure-threshold: warning
       - run: yamllint .
-      - run: shellcheck -x deploy/*.sh
+      - run: shellcheck -x -P SCRIPTDIR deploy/*.sh
 
   test:
     needs: lint

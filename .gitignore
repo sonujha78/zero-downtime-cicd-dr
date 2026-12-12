@@ -19,3 +19,4 @@ __pycache__/
 deploy/nginx/active/upstream.conf
 deploy/state/
 deploy/deploy.log
+deploy/actions-runner/
